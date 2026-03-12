@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <title>A股板块轮动研究看板</title>
+    <style>
+      :root {
+        --bg: #f4f0e8;
+        --panel: #fffaf1;
+        --ink: #1b1d1f;
+        --muted: #5c5d61;
+        --line: #ddd2bf;
+        --accent: #b8572d;
+        --accent-soft: #f3d2b8;
+        --good: #0f7b6c;
+        --warn: #b98328;
+        --bad: #9c3a31;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Noto Sans CJK SC", "PingFang SC", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top right, #f5d8a8 0, rgba(245,216,168,0) 30%),
+          linear-gradient(180deg, #f2e9dc 0%, var(--bg) 100%);
+      }
+      .wrap {
+        width: min(1180px, calc(100vw - 32px));
+        margin: 24px auto 48px;
+      }
+      .hero, .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(102, 82, 55, 0.08);
+      }
+      .hero {
+        padding: 28px;
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 24px;
+      }
+      .hero h1 {
+        margin: 0 0 8px;
+        font-size: 36px;
+        line-height: 1.05;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 700;
+        margin-bottom: 12px;
+      }
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .summary-item {
+        background: rgba(255,255,255,0.55);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 12px 14px;
+      }
+      .summary-item .k {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .summary-item .v {
+        margin-top: 6px;
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .stack {
+        display: grid;
+        gap: 18px;
+        margin-top: 18px;
+      }
+      .panel {
+        padding: 20px;
+      }
+      h2 {
+        margin: 0 0 14px;
+        font-size: 22px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th, td {
+        text-align: left;
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .label {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        background: #efe4cf;
+      }
+      .scorebar {
+        width: 120px;
+        height: 8px;
+        border-radius: 999px;
+        background: #eadfce;
+        overflow: hidden;
+      }
+      .scorebar span {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, #d28c45 0%, #b8572d 100%);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        gap: 18px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      @media (max-width: 900px) {
+        .hero, .cols, .summary-grid {
+          grid-template-columns: 1fr;
+        }
+        .hero h1 {
+          font-size: 28px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <section class="hero">
+        <div>
+          <div class="badge">{{ regime_label }}</div>
+          <h1>A股板块轮动研究看板</h1>
+          <div class="meta">生成时间 {{ generated_at }} · 数据模式 {{ data_mode }}</div>
+          <p>{{ regime_summary }}</p>
+          <div class="summary-grid">
+            {% for key, value in market_summary.items() %}
+            <div class="summary-item">
+              <div class="k">{{ key }}</div>
+              <div class="v">{{ value }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="panel">
+          <h2>使用说明</h2>
+          <p class="muted">分数不是买卖指令，而是帮助你在场外基金配置前，快速筛出值得继续研究的板块。</p>
+          <p class="muted">高分板块优先满足：趋势占优、资金确认、扩散较好、拥挤度不过热、轮动位置改善。</p>
+        </div>
+      </section>
+
+      <div class="stack">
+        <section class="cols">
+          <div class="panel">
+            <h2>候选板块</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>板块</th>
+                  <th>标签</th>
+                  <th>总分</th>
+                  <th>当日</th>
+                  <th>5日</th>
+                  <th>资金</th>
+                  <th>扩散</th>
+                  <th>拥挤度</th>
+                  <th>解释</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in top_candidates %}
+                <tr>
+                  <td>{{ row.name }}</td>
+                  <td><span class="label">{{ row.label }}</span></td>
+                  <td>
+                    {{ row.score }}
+                    <div class="scorebar"><span style="width: {{ row.score }}%;"></span></div>
+                  </td>
+                  <td>{{ row.change_pct }}</td>
+                  <td>{{ row.five_day }}</td>
+                  <td>{{ row.flow_ratio }}</td>
+                  <td>{{ row.breadth }}</td>
+                  <td>{{ row.valuation }}</td>
+                  <td>{{ row.explanation }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="panel">
+            <h2>ETF 参照</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>ETF</th>
+                  <th>代码</th>
+                  <th>现价</th>
+                  <th>涨跌幅</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in etf_rows %}
+                <tr>
+                  <td>{{ row.name }}</td>
+                  <td>{{ row.code }}</td>
+                  <td>{{ row.last_price }}</td>
+                  <td>{{ row.change_pct }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>进入观察 / 轮动进行中</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>板块</th>
+                <th>标签</th>
+                <th>总分</th>
+                <th>解释</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in watchlist %}
+              <tr>
+                <td>{{ row.name }}</td>
+                <td><span class="label">{{ row.label }}</span></td>
+                <td>{{ row.score }}</td>
+                <td>{{ row.explanation }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </section>
+
+        <section class="panel">
+          <h2>板块评分明细</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>板块</th>
+                <th>标签</th>
+                <th>总分</th>
+                <th>日涨跌</th>
+                <th>趋势</th>
+                <th>资金</th>
+                <th>扩散</th>
+                <th>拥挤度代理</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in board_table %}
+              <tr>
+                <td>{{ row.rank }}</td>
+                <td>{{ row.name }}</td>
+                <td><span class="label">{{ row.label }}</span></td>
+                <td>{{ row.score }}</td>
+                <td>{{ row.change_pct }}</td>
+                <td>{{ row.trend_score }}</td>
+                <td>{{ row.flow_score }}</td>
+                <td>{{ row.breadth_score }}</td>
+                <td>{{ row.valuation_score }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+[project]
+name = "sector-rotation-dashboard"
+version = "0.1.0"
+description = "A-share sector rotation research dashboard with Eastmoney adapters."
+requires-python = ">=3.10"
+dependencies = [
+  "jinja2",
+  "numpy",
+  "pandas",
+  "requests",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
